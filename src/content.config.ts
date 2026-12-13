@@ -32,6 +32,7 @@ const articles = defineCollection({
           feedUrl: siteConfig.mediumFeedUrl,
           archive,
           allowedHosts: siteConfig.mediumAllowedHosts,
+          titleOverrides: siteConfig.mediumTitleOverrides,
         });
 
     if (result.warning) console.warn(`[medium] ${result.warning}`);
@@ -73,6 +74,10 @@ const projects = defineCollection({
     links: z
       .array(z.object({ label: z.string().min(1), url: z.url() }))
       .default([]),
+    /** Short pipeline summary shown in the interactive terminal (`architecture`). */
+    architecture: z.string().min(1).optional(),
+    /** Measured metrics and bounds shown in the interactive terminal (`bench`). */
+    benchmark: z.string().min(1).optional(),
   }),
 });
 

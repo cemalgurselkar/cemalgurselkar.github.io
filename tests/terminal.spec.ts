@@ -19,11 +19,20 @@ const data: TerminalData = {
   bio: "Bio.",
   interests: ["Graphs", "Compilers"],
   focus: ["Retrieval"],
+  skills: [{ group: "Systems", items: ["Kafka", "Docker"] }],
   githubUrl: "https://github.com/test",
   linkedinUrl: undefined,
   resumeUrl: "/cv.pdf",
   projects: [
-    { title: "Alpha", description: "First.", href: "/projects/alpha" },
+    {
+      slug: "alpha",
+      title: "Alpha",
+      description: "First.",
+      href: "/projects/alpha",
+      technologies: ["Python", "Qdrant"],
+      architecture: "Ingest -> Index -> Eval",
+      benchmark: "Hit@10 0.775; p99 < 40 ms",
+    },
   ],
   articles: [],
 };
@@ -43,6 +52,9 @@ test.describe("commands", () => {
       "help",
       "whoami",
       "projects",
+      "bench",
+      "stack",
+      "architecture",
       "interests",
       "articles",
       "github",
@@ -87,6 +99,16 @@ test.describe("commands", () => {
     expect(seg).toMatchObject({ text: "Alpha", href: "/projects/alpha" });
     expect(text(runCommand("articles", { data }).lines)).toMatch(
       /No articles published yet/,
+    );
+  });
+
+  test("bench, stack, and architecture expose engineering summaries", () => {
+    expect(text(runCommand("bench", { data }).lines)).toContain("Hit@10 0.775");
+    expect(text(runCommand("bench alpha", { data }).lines)).toContain("Alpha");
+    expect(runCommand("bench nope", { data }).lines[0].tone).toBe("error");
+    expect(text(runCommand("stack", { data }).lines)).toContain("Kafka");
+    expect(text(runCommand("architecture alpha", { data }).lines)).toContain(
+      "Ingest -> Index -> Eval",
     );
   });
 

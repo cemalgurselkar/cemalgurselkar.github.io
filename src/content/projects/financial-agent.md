@@ -6,6 +6,8 @@ technologies: [Ollama, Chroma, YFinance, Streamlit, Python]
 featured: false
 order: 5
 draft: false
+architecture: "User query -> local Qwen2.5 ReAct loop -> tool router (YFinance, RSI/SMA, web search, Chroma RAG) -> Streamlit UI"
+benchmark: "50-question execution trace logged (tool dispatch & completion captured; answer accuracy ungraded)"
 links:
   - label: README
     url: https://github.com/cemalgurselkar/Financial_AI_Agent_with_ReAct_Architecture/blob/fe83404c21fa904b885c7d245a7e1ffd55c65332/readme.md

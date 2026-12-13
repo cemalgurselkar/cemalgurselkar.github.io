@@ -24,6 +24,7 @@ const data: TerminalData = {
   bio: siteConfig.bio,
   interests: about.interests,
   focus: siteConfig.currentFocus,
+  skills: about.skills,
   githubUrl: siteConfig.githubUrl,
   linkedinUrl: siteConfig.linkedinUrl,
   resumeUrl: siteConfig.resumePath
@@ -32,9 +33,13 @@ const data: TerminalData = {
   email: siteConfig.email,
   mediumProfileUrl: siteConfig.mediumProfileUrl,
   projects: (await getProjects()).map((p) => ({
+    slug: p.id,
     title: p.data.title,
     description: p.data.description,
     href: withBase(`/projects/${p.id}`),
+    technologies: p.data.technologies,
+    architecture: p.data.architecture,
+    benchmark: p.data.benchmark,
   })),
   articles: (await getArticles()).map((a) => ({
     title: a.data.title,

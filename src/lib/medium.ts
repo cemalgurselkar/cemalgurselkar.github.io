@@ -279,6 +279,8 @@ export interface LoadOptions {
   archive?: unknown;
   /** Extra approved publication hosts (custom domains). */
   allowedHosts?: readonly string[];
+  /** Optional display-title overrides keyed by canonical article URL. */
+  titleOverrides?: Readonly<Record<string, string>>;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }
@@ -325,7 +327,22 @@ export async function loadMediumArticles(
     }
   }
 
-  const articles = mergeArticles(fromFeed, archived);
+  const overrides = options.titleOverrides
+    ? new Map(
+        Object.entries(options.titleOverrides).map(([url, title]) => {
+          try {
+            return [normalizeUrl(url), title.trim()];
+          } catch {
+            return [url, title.trim()];
+          }
+        }),
+      )
+    : undefined;
+
+  const articles = mergeArticles(fromFeed, archived).map((article) => {
+    const override = overrides?.get(article.url);
+    return override ? { ...article, title: truncate(override, 200) } : article;
+  });
   const source: MediumSource =
     fromFeed.length && archived.length
       ? "feed+archive"

@@ -175,4 +175,16 @@ test.describe("loading with fallback", () => {
       warning: undefined,
     });
   });
+
+  test("applies canonical titleOverrides over feed titles", async () => {
+    const result = await loadMediumArticles({
+      feedXml,
+      archive: [],
+      titleOverrides: {
+        "https://medium.com/@test-author/fixture-newest-article-111?source=rss":
+          "Fixed Newest Title",
+      },
+    });
+    expect(result.articles[0].title).toBe("Fixed Newest Title");
+  });
 });

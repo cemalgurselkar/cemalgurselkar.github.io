@@ -14,8 +14,8 @@ export interface TimelineItem {
 export const about = {
   /** Paragraphs shown at the top of the page. */
   intro: [
-    "I'm a computer engineer working on AI/ML and data systems. I turn messy data and model behavior into systems you can inspect: retrieval pipelines with evaluation, streaming infrastructure with visible boundaries, and robot workflows that keep language grounded in state.",
-    "I care about the part after the demo — the evaluation, the failure mode, and the constraint that makes a result honest.",
+    "I'm a computer engineer building observable RAG and retrieval pipelines with deterministic evaluation, streaming data architectures with explicit backpressure handling, and stateful robotic and agent workflows.",
+    "I focus on reproducible benchmarks, measurable throughput and latency bounds, and documented failure thresholds rather than one-off demos.",
   ],
 
   location: "Mersin, Türkiye",

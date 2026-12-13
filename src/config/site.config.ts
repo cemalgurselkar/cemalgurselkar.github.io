@@ -27,6 +27,8 @@ export interface SiteConfig {
   mediumProfileUrl?: string;
   /** Extra HTTPS hosts allowed for article links (custom publication domains). medium.com is always allowed. */
   mediumAllowedHosts?: string[];
+  /** Optional display-title fixes keyed by canonical Medium article URL. */
+  mediumTitleOverrides?: Record<string, string>;
   /** Final public URL; also settable with the SITE_URL env var at build time. */
   siteUrl?: string;
 }
@@ -34,9 +36,10 @@ export interface SiteConfig {
 export const siteConfig: SiteConfig = {
   name: "Cemal Gürsel Kar",
   wordmark: "Cemal Gürsel Kar",
-  role: "Junior Software Engineer (Ai/Data-driven system)",
-  tagline: "Exploring computation, intelligence and complex systems.",
-  bio: "I build AI and data systems that can be opened up, measured, and questioned — retrieval pipelines with evaluation, streaming infrastructure with visible boundaries, and robot workflows that keep language grounded in state.",
+  role: "Junior Software Engineer — AI & Data Systems",
+  tagline:
+    "I build observable AI retrieval pipelines, streaming data systems, and stateful agent workflows.",
+  bio: "My work focuses on RAG and retrieval pipelines with deterministic evaluation harnesses, Kafka-to-DuckDB streaming architectures with explicit backpressure handling, and stateful robotic control loops in ROS 2. I design around reproducible benchmarks, bounded queues, and documented failure thresholds.",
   locale: "en",
   githubUsername: "cemalgurselkar",
   githubUrl: "https://github.com/cemalgurselkar",
@@ -44,12 +47,18 @@ export const siteConfig: SiteConfig = {
   email: "cemalgurselkar@gmail.com",
   // Files in public/ are served from the site root, so public/my_cv.pdf → "/my_cv.pdf".
   resumePath: "/my_cv.pdf",
-  currentFocus: ["AI/ML and data systems"],
+  currentFocus: [],
   featuredRepos: ["cemalgurselkar/astraRag", "cemalgurselkar/fast_orderbook"],
   // Not provided yet — fill in your real Medium addresses; nothing is shown or fetched until then.
   mediumFeedUrl: "https://medium.com/feed/@cemalgurselkar",
   mediumProfileUrl: "https://medium.com/@cemalgurselkar",
   mediumAllowedHosts: [],
+  mediumTitleOverrides: {
+    "https://medium.com/@cemalgurselkar/neural-computers-from-von-neumann-architectures-to-unified-latent-states-a59080b451c1":
+      "Neural Computers (From Von Neumann Architectures to Unified Latent States)",
+    "https://medium.com/@cemalgurselkar/what-is-the-ebms-energy-based-models-dc1ee9705303":
+      "What are Energy-Based Models (EBMs)?",
+  },
   siteUrl: undefined,
 };
 

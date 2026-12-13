@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "title": "Neural Computers (From Von Neumann Architectures to Unified Latent States)",
+    "url": "https://medium.com/@cemalgurselkar/neural-computers-from-von-neumann-architectures-to-unified-latent-states-a59080b451c1",
+    "publishedAt": "2026-04-13T15:52:02.000Z",
+    "description": "The article mentioned in the text: https://arxiv.org/pdf/2604.06425",
+    "tags": ["operating-systems", "artificial-intelligence", "neural-networks"]
+  },
+  {
+    "title": "What are Energy-Based Models (EBMs)?",
+    "url": "https://medium.com/@cemalgurselkar/what-is-the-ebms-energy-based-models-dc1ee9705303",
+    "publishedAt": "2025-09-11T14:49:41.000Z",
+    "description": "Traditional deep learning models are generally based on probabilistic or deterministic functions. However, Energy-Based Models (EBM), introduced by Yann LeCun and his team, offer…",
+    "tags": ["computer-science", "energy-based-models", "deep-learning"]
+  }
+]

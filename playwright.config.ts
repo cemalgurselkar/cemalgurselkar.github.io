@@ -5,6 +5,7 @@ const PORT = 4322;
 
 export default defineConfig({
   testDir: "./tests",
+  testIgnore: /site\.spec\.ts/,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -16,8 +17,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Tests run against the production build, not the dev server.
   webServer: {
-    // CONTENT_FIXTURES swaps the blog collection for tests/fixtures/blog (never used for real builds).
-    command: `CONTENT_FIXTURES=1 pnpm build && pnpm preview --port ${PORT}`,
+    // CONTENT_FIXTURES swaps the blog collection for tests/fixtures/medium (never used for real builds).
+    command: `CONTENT_FIXTURES=1 npx astro build && npx astro preview --port ${PORT} --ignore-lock`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,

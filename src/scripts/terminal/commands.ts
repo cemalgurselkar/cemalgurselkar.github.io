@@ -6,6 +6,21 @@
  * UI renders with textContent — never innerHTML.
  */
 
+export interface TerminalProject {
+  slug?: string;
+  title: string;
+  description: string;
+  href: string;
+  technologies?: string[];
+  architecture?: string;
+  benchmark?: string;
+}
+
+export interface TerminalSkillGroup {
+  group: string;
+  items: string[];
+}
+
 export interface TerminalData {
   name: string;
   role: string;
@@ -13,12 +28,13 @@ export interface TerminalData {
   bio: string;
   interests: string[];
   focus: string[];
+  skills?: TerminalSkillGroup[];
   githubUrl?: string;
   linkedinUrl?: string;
   resumeUrl?: string;
   email?: string;
   mediumProfileUrl?: string;
-  projects: { title: string; description: string; href: string }[];
+  projects: TerminalProject[];
   articles: { title: string; url: string; date: string }[];
 }
 
@@ -53,10 +69,13 @@ export interface CommandContext {
   timeZone?: string;
 }
 
+type CommandGroup = "engineering" | "profile" | "observatory";
+
 interface CommandDef {
   name: string;
   summary: string;
-  run: (ctx: CommandContext) => CommandResult;
+  group: CommandGroup;
+  run: (ctx: CommandContext, args: string[]) => CommandResult;
 }
 
 export const PROMPT = "visitor@observatory:~$";
@@ -74,6 +93,19 @@ const linkLine = (label: string, href: string, external = true): Line => ({
   ],
 });
 
+const matchProjects = (
+  projects: TerminalProject[],
+  query?: string,
+): TerminalProject[] => {
+  if (!query) return projects;
+  const q = query.toLowerCase();
+  return projects.filter(
+    (p) =>
+      p.title.toLowerCase().includes(q) ||
+      (p.slug?.toLowerCase().includes(q) ?? false),
+  );
+};
+
 const DATE_STYLE: Intl.DateTimeFormatOptions = {
   weekday: "long",
   year: "numeric",
@@ -85,22 +117,39 @@ const DATE_STYLE: Intl.DateTimeFormatOptions = {
   timeZoneName: "short",
 };
 
+const HELP_GROUPS: { key: CommandGroup; heading: string }[] = [
+  { key: "engineering", heading: "Engineering & systems:" },
+  { key: "profile", heading: "Profile & writing:" },
+  { key: "observatory", heading: "Observatory & shell:" },
+];
+
 const COMMANDS: CommandDef[] = [
   {
     name: "help",
     summary: "list available commands",
+    group: "observatory",
     run: () => ({
       lines: [
         line("Available commands:", "accent"),
-        ...COMMANDS.map((c) => line(`  ${c.name.padEnd(10)} ${c.summary}`)),
+        ...HELP_GROUPS.flatMap(({ key, heading }) => [
+          blank,
+          line(heading, "warm"),
+          ...COMMANDS.filter((c) => c.group === key).map((c) =>
+            line(`  ${c.name.padEnd(14)} ${c.summary}`),
+          ),
+        ]),
         blank,
-        line("Tip: use ↑ / ↓ to browse your command history.", "muted"),
+        line(
+          "Tip: pass a project name to 'bench', 'architecture', or 'projects' (e.g. 'bench astrarag'). ↑ / ↓ for history.",
+          "muted",
+        ),
       ],
     }),
   },
   {
     name: "whoami",
-    summary: "who runs this observatory",
+    summary: "engineer profile and focus",
+    group: "profile",
     run: ({ data }) => ({
       lines: [
         line(data.name, "accent"),
@@ -113,23 +162,141 @@ const COMMANDS: CommandDef[] = [
   },
   {
     name: "projects",
-    summary: "portfolio projects",
-    run: ({ data }) =>
-      data.projects.length === 0
-        ? { lines: [line("No projects published yet.", "muted")] }
+    summary: "list engineering projects [name]",
+    group: "engineering",
+    run: ({ data }, args) => {
+      if (data.projects.length === 0) {
+        return { lines: [line("No projects published yet.", "muted")] };
+      }
+      const query = args[0];
+      const matches = matchProjects(data.projects, query);
+      if (matches.length === 0) {
+        return {
+          lines: [
+            line(`No project matching '${query.slice(0, 40)}'.`, "error"),
+            line("Run 'projects' to list all projects.", "muted"),
+          ],
+        };
+      }
+      return {
+        lines: [
+          line(`${matches.length} project(s):`, "accent"),
+          ...matches.flatMap((p) => [
+            {
+              segments: [
+                "  → ",
+                { text: p.title, href: p.href },
+                ...(p.technologies?.length
+                  ? [`  [${p.technologies.join(", ")}]`]
+                  : []),
+              ],
+            },
+            line(`    ${p.description}`, "muted"),
+          ]),
+        ],
+      };
+    },
+  },
+  {
+    name: "bench",
+    summary: "inspect project benchmarks and bounds [name]",
+    group: "engineering",
+    run: ({ data }, args) => {
+      const withBench = data.projects.filter((p) => Boolean(p.benchmark));
+      if (withBench.length === 0) {
+        return { lines: [line("No benchmark data recorded yet.", "muted")] };
+      }
+      const query = args[0];
+      const matches = matchProjects(withBench, query);
+      if (matches.length === 0) {
+        return {
+          lines: [
+            line(`No benchmark matching '${query.slice(0, 40)}'.`, "error"),
+            line(
+              `Available: ${withBench.map((p) => p.slug ?? p.title.toLowerCase()).join(", ")}`,
+              "muted",
+            ),
+          ],
+        };
+      }
+      return {
+        lines: [
+          line("Recorded benchmarks & bounds:", "accent"),
+          ...matches.flatMap((p) => [
+            { segments: ["  → ", { text: p.title, href: p.href }] },
+            line(`    ${p.benchmark}`, "muted"),
+          ]),
+        ],
+      };
+    },
+  },
+  {
+    name: "architecture",
+    summary: "show system pipeline diagrams [name]",
+    group: "engineering",
+    run: ({ data }, args) => {
+      const withArch = data.projects.filter((p) => Boolean(p.architecture));
+      if (withArch.length === 0) {
+        return {
+          lines: [line("No architecture summaries recorded yet.", "muted")],
+        };
+      }
+      const query = args[0];
+      const matches = matchProjects(withArch, query);
+      if (matches.length === 0) {
+        return {
+          lines: [
+            line(`No architecture matching '${query.slice(0, 40)}'.`, "error"),
+            line(
+              `Available: ${withArch.map((p) => p.slug ?? p.title.toLowerCase()).join(", ")}`,
+              "muted",
+            ),
+          ],
+        };
+      }
+      return {
+        lines: [
+          line("System architecture summaries:", "accent"),
+          ...matches.flatMap((p) => [
+            { segments: ["  → ", { text: p.title, href: p.href }] },
+            line(`    ${p.architecture}`, "muted"),
+          ]),
+        ],
+      };
+    },
+  },
+  {
+    name: "stack",
+    summary: "core technologies by layer",
+    group: "engineering",
+    run: ({ data }) => {
+      if (data.skills && data.skills.length > 0) {
+        return {
+          lines: [
+            line("Engineering stack:", "accent"),
+            ...data.skills.map((s) =>
+              line(`  ${s.group.padEnd(10)} ${s.items.join(" · ")}`),
+            ),
+          ],
+        };
+      }
+      const fallback = [
+        ...new Set(data.projects.flatMap((p) => p.technologies ?? [])),
+      ];
+      return fallback.length === 0
+        ? { lines: [line("No stack configured yet.", "muted")] }
         : {
             lines: [
-              line(`${data.projects.length} project(s):`, "accent"),
-              ...data.projects.flatMap((p) => [
-                { segments: ["  → ", { text: p.title, href: p.href }] },
-                line(`    ${p.description}`, "muted"),
-              ]),
+              line("Engineering stack:", "accent"),
+              line(`  ${fallback.join(" · ")}`),
             ],
-          },
+          };
+    },
   },
   {
     name: "interests",
-    summary: "technical interests",
+    summary: "technical research areas",
+    group: "profile",
     run: ({ data }) => {
       const items = [...new Set([...data.focus, ...data.interests])];
       return items.length === 0
@@ -146,7 +313,8 @@ const COMMANDS: CommandDef[] = [
   },
   {
     name: "articles",
-    summary: "articles on Medium",
+    summary: "technical writing on Medium",
+    group: "profile",
     run: ({ data }) => {
       if (data.articles.length === 0) {
         return {
@@ -174,6 +342,7 @@ const COMMANDS: CommandDef[] = [
   {
     name: "github",
     summary: "GitHub profile",
+    group: "profile",
     run: ({ data }) =>
       data.githubUrl
         ? { lines: [linkLine("GitHub:", data.githubUrl)] }
@@ -182,6 +351,7 @@ const COMMANDS: CommandDef[] = [
   {
     name: "linkedin",
     summary: "LinkedIn profile",
+    group: "profile",
     run: ({ data }) =>
       data.linkedinUrl
         ? { lines: [linkLine("LinkedIn:", data.linkedinUrl)] }
@@ -189,7 +359,8 @@ const COMMANDS: CommandDef[] = [
   },
   {
     name: "resume",
-    summary: "download my CV",
+    summary: "download CV (PDF)",
+    group: "profile",
     run: ({ data }) =>
       data.resumeUrl
         ? { lines: [linkLine("CV:", data.resumeUrl)] }
@@ -197,7 +368,8 @@ const COMMANDS: CommandDef[] = [
   },
   {
     name: "date",
-    summary: "your local date and time",
+    summary: "local date and time",
+    group: "observatory",
     run: ({ now = new Date(), locale, timeZone }) => ({
       lines: [
         line(
@@ -209,13 +381,9 @@ const COMMANDS: CommandDef[] = [
     }),
   },
   {
-    name: "clear",
-    summary: "clear the screen",
-    run: () => ({ lines: [], action: "clear" }),
-  },
-  {
     name: "universe",
-    summary: "a tiny star simulation",
+    summary: "starfield simulation",
+    group: "observatory",
     run: () => ({
       lines: [
         line("Booting a pocket universe… (runs for a few seconds)", "muted"),
@@ -224,10 +392,17 @@ const COMMANDS: CommandDef[] = [
     }),
   },
   {
+    name: "clear",
+    summary: "clear terminal output",
+    group: "observatory",
+    run: () => ({ lines: [], action: "clear" }),
+  },
+  {
     name: "exit",
     summary: "close the terminal",
+    group: "observatory",
     run: () => ({
-      lines: [line("Goodbye. Keep looking up.", "muted")],
+      lines: [line("Session closed.", "muted")],
       action: "exit",
     }),
   },
@@ -241,7 +416,10 @@ export const WELCOME: Line[] = [
   line("System: Cemal Gürsel Portfolio v1.0"),
   { segments: ["Status: ", "Online"], tone: "success" },
   blank,
-  line("Type 'help' to explore.", "muted"),
+  line(
+    "Type 'help' — inspect 'projects', 'bench', 'stack', or 'architecture'.",
+    "muted",
+  ),
 ];
 
 /** Normalise raw input: trim, collapse spaces, cap length. */
@@ -249,11 +427,12 @@ export function normalizeInput(raw: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, MAX_INPUT);
 }
 
-/** Run one line of input. Only the first word matters, case-insensitively. */
+/** Run one line of input. First word selects the command; remaining tokens are passed as arguments. */
 export function runCommand(raw: string, ctx: CommandContext): CommandResult {
   const input = normalizeInput(raw);
   if (!input) return { lines: [] };
-  const name = input.split(" ")[0].toLowerCase();
+  const [rawName, ...args] = input.split(" ");
+  const name = rawName.toLowerCase();
   const command = COMMANDS.find((c) => c.name === name);
   if (!command) {
     return {
@@ -263,7 +442,7 @@ export function runCommand(raw: string, ctx: CommandContext): CommandResult {
       ],
     };
   }
-  return command.run(ctx);
+  return command.run(ctx, args);
 }
 
 /** Only these hrefs are ever rendered as links. */

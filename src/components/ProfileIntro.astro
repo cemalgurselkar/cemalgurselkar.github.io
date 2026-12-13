@@ -1,6 +1,5 @@
 ---
 import Icon from "./Icon.astro";
-import CurrentFocus from "./CurrentFocus.astro";
 import { siteConfig } from "../config/site.config";
 import { withBase } from "../lib/paths";
 
@@ -61,8 +60,6 @@ const links = [
       ))}
     </ul>
   )}
-
-  <CurrentFocus />
 </section>
 
 <style>
@@ -91,7 +88,7 @@ const links = [
     display: flex;
     flex-wrap: wrap;
     gap: 4px 22px;
-    margin: 12px 0 14px;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
   }

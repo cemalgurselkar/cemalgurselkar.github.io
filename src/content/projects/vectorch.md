@@ -6,6 +6,8 @@ technologies: [Python, NumPy, Pytest, Docker]
 featured: false
 order: 3
 draft: false
+architecture: "Vector ingest -> NumPy flat index (cosine / dot / L2) -> generation-based disk snapshots -> exact-search profiler"
+benchmark: "1M vectors × 128d exact linear search: p50 latency 199.70 ms, 4.88 QPS (local baseline)"
 links:
   - label: README
     url: https://github.com/cemalgurselkar/VecTorch/blob/8a88749bb565e3507fc8b6ade8959a02ca967950/README.md

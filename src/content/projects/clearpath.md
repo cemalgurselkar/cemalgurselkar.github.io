@@ -6,6 +6,8 @@ technologies: [ROS 2, Gazebo, Ollama, Ultralytics YOLO, Python]
 featured: false
 order: 4
 draft: false
+architecture: "NL command -> Ollama structured task schema -> ROS 2 nodes (YOLO perception, visual-servo nav, arm grasp) -> Gazebo"
+benchmark: "Simulation-only ROS 2 + Gazebo loop; end-to-end grasp success rate not yet benchmarked"
 links:
   - label: README and node diagram
     url: https://github.com/cemalgurselkar/Clearpath_with_LanguageModels/blob/67a01979193c7fcda9b8e116d948604162d1720a/README.md
