@@ -1,6 +1,6 @@
 ---
 title: AstraRAG
-description: Local PDF QA retrieval engine on Qdrant and llama.cpp comparing sparse (BM25), dense, and hybrid RRF paths against deterministic evals (0.775 BM25 vs. 0.625 dense Hit@10; [+X% recall / -Y ms latency]) with explicit failure-mode thresholds.
+description: Local PDF QA retrieval engine on Qdrant and llama.cpp comparing sparse (BM25), dense, and hybrid RRF paths against deterministic evals (0.775 BM25 vs. 0.625 dense with explicit failure-mode thresholds.
 repo: cemalgurselkar/astraRag
 technologies: [Python, Qdrant, BM25, llama.cpp, Docker]
 featured: true

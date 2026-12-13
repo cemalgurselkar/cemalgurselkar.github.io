@@ -1,6 +1,6 @@
 ---
 title: MarketStream
-description: Streaming market-data pipeline with partitioned Kafka ingestion, PySpark processing, tiered Parquet/DuckDB storage, and FastAPI serving—measuring consumer lag and bounded backpressure (11,569 events/s durable writes under 50k/s load; [p99 latency < Y ms]).
+description: Streaming market-data pipeline with partitioned Kafka ingestion, PySpark processing, tiered Parquet/DuckDB storage, and FastAPI serving—measuring consumer lag and bounded backpressure (11,569 events/s durable writes under 50k/s load.
 repo: cemalgurselkar/fast_orderbook
 technologies: [Kafka, PySpark, DuckDB, FastAPI, Airflow]
 featured: true
