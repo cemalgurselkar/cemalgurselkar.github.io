@@ -16,9 +16,6 @@ concurrency:
   group: portfolio-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  ASTRO_TELEMETRY_DISABLED: "1"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,20 +45,16 @@ jobs:
       - name: Type checking
         run: pnpm check
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run unit and fixture E2E tests
-        run: pnpm test:e2e
-
       - name: Build production site
         env:
-          SITE_URL: https://cemalgurselkar.github.io
           BASE_PATH: /
         run: pnpm build
 
-      - name: Run production site verification tests
-        run: pnpm test:site
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run unit and production site E2E tests
+        run: pnpm test:e2e
 
       - name: Upload failed test results
         if: failure()

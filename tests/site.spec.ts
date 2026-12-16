@@ -1,29 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/**
- * End-to-end site verification against the real production build (`dist/`).
- * Unlike the fixture-backed tests in `content.spec.ts`, this suite verifies the
- * actual shipped website: rendered copy, project details, fixed Medium article
- * titles, interactive terminal engineering commands, internal link integrity,
- * asset loading, motion accessibility, and zero runtime/console errors.
- */
-
-const CORE_ROUTES = [
-  "/",
-  "/projects",
-  "/blog",
-  "/about",
-  "/projects/astrarag",
-  "/projects/marketstream",
-  "/projects/vectorch",
-  "/projects/clearpath",
-  "/projects/financial-agent",
-  "/projects/fish-detection",
-  "/projects/qwen-lora",
-] as const;
-
 const overflowX = () =>
   document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
+const overflowY = () =>
+  document.documentElement.scrollHeight - window.innerHeight;
 
 function attachRuntimeGuards(page: Page) {
   const pageErrors: string[] = [];
@@ -45,286 +26,321 @@ function attachRuntimeGuards(page: Page) {
     assertClean() {
       expect(pageErrors, "uncaught page errors").toEqual([]);
       expect(consoleErrors, "console.error calls").toEqual([]);
-      expect(failedAssets, "failed local asset responses").toEqual([]);
+      expect(failedAssets, "failed local requests").toEqual([]);
     },
   };
 }
 
-test.describe("production site health & link integrity", () => {
-  for (const route of CORE_ROUTES) {
-    test(`${route} loads cleanly with metadata, valid images, and zero console errors`, async ({
-      page,
-    }) => {
-      const guards = attachRuntimeGuards(page);
-      const response = await page.goto(route, { waitUntil: "networkidle" });
-      expect(response?.status(), route).toBe(200);
-
-      // Every page has a title, description, single h1, and main landmark.
-      expect((await page.title()).trim().length).toBeGreaterThan(0);
-      const description = await page
-        .locator('meta[name="description"]')
-        .getAttribute("content");
-      expect(description?.trim().length).toBeGreaterThan(10);
-      await expect(page.locator("h1")).toHaveCount(1);
-      await expect(page.locator("main#main")).toBeVisible();
-
-      // Every rendered <img> completes with non-zero dimensions.
-      const brokenImages = await page.evaluate(() =>
-        Array.from(document.querySelectorAll("img"))
-          .filter((img) => !img.complete || img.naturalWidth === 0)
-          .map((img) => img.currentSrc || img.src),
-      );
-      expect(brokenImages, `broken images on ${route}`).toEqual([]);
-
-      guards.assertClean();
-    });
-  }
-
-  test("every internal link on the home page resolves with HTTP 200", async ({
+test.describe("Linux desktop shell & startup content integrity", () => {
+  test("loads cleanly with 32px top panel, desktop icons, terminal window, and startup outputs", async ({
     page,
     request,
   }) => {
-    await page.goto("/");
-    const hrefs = await page.evaluate(() =>
-      Array.from(
-        new Set(
-          Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))
-            .map((a) => a.getAttribute("href")!)
-            .filter(
-              (href) =>
-                href.startsWith("/") &&
-                !href.startsWith("//") &&
-                !href.startsWith("/#"),
-            ),
-        ),
-      ),
-    );
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      const res = await request.get(href);
-      expect(res.status(), `internal link ${href}`).toBe(200);
-    }
-  });
-});
-
-test.describe("hero, about & copywriting audit", () => {
-  test("home hero and about copy match engineering refactoring requirements", async ({
-    page,
-  }) => {
-    await page.goto("/");
-
-    // 1. Hero title & role
-    await expect(page.locator("#hero-title")).toHaveText(
-      /Hi! I'm Cemal Gürsel Kar/,
-    );
-    await expect(page.locator(".hero-role")).toHaveText(
-      "Junior Software Engineer — AI & Data Systems",
-    );
-    await expect(page.locator("body")).not.toContainText(
-      "Ai/Data-driven system",
-    );
-
-    // 2. Redundant Currently exploring line removed
-    const aboutSection = page.locator("#about");
-    await expect(aboutSection).not.toContainText("Currently exploring");
-
-    // 3. Direct, concrete About copy without LLM clichés
-    await expect(aboutSection).not.toContainText(
-      "opened up, measured, and questioned",
-    );
-    await expect(aboutSection).not.toContainText(
-      "keep language grounded in state",
-    );
-    await expect(aboutSection).toContainText(/RAG/i);
-    await expect(aboutSection).toContainText(/backpressure/i);
-    await expect(aboutSection).toContainText(/stateful/i);
-  });
-
-  test("/about page uses updated role and direct engineering intro", async ({
-    page,
-  }) => {
-    await page.goto("/about");
-    await expect(page.locator("header .meta")).toContainText(
-      "Junior Software Engineer — AI & Data Systems",
-    );
-    await expect(page.locator("main")).not.toContainText(
-      "Ai/Data-driven system",
-    );
-    await expect(page.locator("main")).not.toContainText(
-      "keep language grounded in state",
-    );
-    await expect(page.locator(".intro")).toContainText(/deterministic/i);
-    await expect(page.locator(".intro")).toContainText(/backpressure/i);
-  });
-});
-
-test.describe("selected projects & detail pages", () => {
-  test("home selected projects show concrete AstraRAG and MarketStream details", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const projectsSection = page.locator("section", {
-      has: page.locator("#projects-title"),
-    });
-
-    const astraCard = projectsSection.locator(".card", { hasText: "AstraRAG" });
-    await expect(astraCard).toBeVisible();
-    await expect(astraCard).toContainText("Qdrant");
-    await expect(astraCard).toContainText("llama.cpp");
-    await expect(astraCard).toContainText("BM25");
-    await expect(astraCard).toContainText("failure-mode thresholds");
-
-    const marketCard = projectsSection.locator(".card", {
-      hasText: "MarketStream",
-    });
-    await expect(marketCard).toBeVisible();
-    await expect(marketCard).toContainText("Kafka");
-    await expect(marketCard).toContainText("PySpark");
-    await expect(marketCard).toContainText("DuckDB");
-    await expect(marketCard).toContainText("backpressure");
-    await expect(marketCard).not.toContainText(
-      "profiling and backpressure evidence",
-    );
-  });
-
-  test("project detail pages render audited metrics and architecture details", async ({
-    page,
-  }) => {
-    await page.goto("/projects/astrarag");
-    await expect(page.locator("h1")).toHaveText("AstraRAG");
-    await expect(page.locator(".prose")).toContainText("0.775");
-    await expect(page.locator(".prose")).toContainText("0.625");
-    await expect(page.locator(".prose")).toContainText("llama.cpp");
-
-    await page.goto("/projects/marketstream");
-    await expect(page.locator("h1")).toHaveText("MarketStream");
-    await expect(page.locator(".prose")).toContainText("11,569 events/s");
-    await expect(page.locator(".prose")).toContainText("DuckDB");
-    await expect(page.locator(".prose")).toContainText("partitioned Kafka");
-  });
-});
-
-test.describe("articles grammar & typography fixes", () => {
-  for (const route of ["/", "/blog"] as const) {
-    test(`${route} renders corrected Medium article titles without legacy typos`, async ({
-      page,
-    }) => {
-      await page.goto(route);
-      const list = page.locator(".articles");
-      await expect(list).toBeVisible();
-
-      await expect(list).toContainText(
-        "Neural Computers (From Von Neumann Architectures to Unified Latent States)",
-      );
-      await expect(list).toContainText("What are Energy-Based Models (EBMs)?");
-
-      await expect(list).not.toContainText("Neural Computers(From");
-      await expect(list).not.toContainText("What is the EBMs");
-
-      const hrefs = await list
-        .locator("a.title")
-        .evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
-      expect(hrefs.length).toBeGreaterThanOrEqual(2);
-      for (const href of hrefs) {
-        const url = new URL(href);
-        expect(url.protocol).toBe("https:");
-        expect(url.hostname).toMatch(/(^|\.)medium\.com$/);
-        expect(url.search).toBe("");
-      }
-    });
-  }
-});
-
-test.describe("interactive terminal engineering integration", () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-
-  test("visitor@observatory terminal inspects projects, bench, stack, architecture, articles, and universe", async ({
-    page,
-  }) => {
     const guards = attachRuntimeGuards(page);
-    await page.goto("/");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const response = await page.goto("/", { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(200);
 
-    await page.getByRole("button", { name: "Open terminal" }).click();
-    const dialog = page.getByRole("dialog", { name: /visitor@observatory/ });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("Welcome to my digital observatory.");
+    // Top system panel (32px) with Terminal only on the left, clock, and NO Applications/Places/workspaces
+    const topPanel = page.getByTestId("top-panel");
+    await expect(topPanel).toBeVisible();
+    const panelBox = (await topPanel.boundingBox())!;
+    expect(Math.round(panelBox.height)).toBe(32);
+    await expect(topPanel).toContainText("Terminal");
+    await expect(topPanel).not.toContainText("Applications");
+    await expect(topPanel).not.toContainText("Places");
+    await expect(page.getByTestId("workspace-indicator")).toHaveCount(0);
+    await expect(topPanel).not.toContainText("[1]");
+    await expect(page.getByTestId("panel-clock")).toHaveText(/^\d{2}:\d{2}$/);
 
-    const input = dialog.getByRole("textbox");
-    const run = async (cmd: string) => {
-      await input.fill(cmd);
-      await input.press("Enter");
-    };
+    // Terminal title bar with window dots and bash title
+    const titleBar = page.getByTestId("terminal-titlebar");
+    await expect(titleBar).toContainText("visitor@cemalgurselkar: ~ (bash)");
+    await expect(page.getByTestId("window-dots").locator("span")).toHaveCount(
+      3,
+    );
 
-    await run("help");
-    await expect(dialog).toContainText("Engineering & systems:");
-    for (const cmd of ["projects", "bench", "stack", "architecture"]) {
-      await expect(dialog).toContainText(cmd);
+    // Info box & single H1
+    const infoBox = page.getByTestId("info-box");
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toContainText("CEMAL GÜRSEL KAR");
+    await expect(infoBox).toContainText("cemalgurselkar@gmail.com");
+
+    // Auto-run 1: cat personal.txt
+    const personalBlock = page.getByTestId("startup-personal");
+    await expect(personalBlock).toContainText("cat personal.txt");
+    await expect(personalBlock).toContainText("Makine öğrenmesi");
+
+    // Auto-run 2: ls -la — streamlined to exactly 4 entries without repetition
+    const lsBlock = page.getByTestId("startup-ls");
+    await expect(lsBlock.locator("ul > li")).toHaveCount(4);
+    for (const item of [
+      "projects/",
+      "experience/",
+      "articles/",
+      "contact.txt",
+    ]) {
+      await expect(lsBlock).toContainText(item);
+    }
+    for (const removed of [
+      "personal.txt",
+      "skills.txt",
+      "resume.pdf",
+      "github_profile",
+    ]) {
+      await expect(lsBlock).not.toContainText(removed);
     }
 
-    await run("projects");
-    await expect(
-      dialog.locator(".output a[href='/projects/astrarag']").first(),
-    ).toBeVisible();
-    await expect(
-      dialog.locator(".output a[href='/projects/marketstream']").first(),
-    ).toBeVisible();
+    // Left desktop icons (w-28, 32px SVG icons, no truncation) and CV PDF resolves HTTP 200
+    const icons = page.getByTestId("desktop-icons");
+    for (const label of [
+      "Home",
+      "projects/",
+      "resume.pdf",
+      "GitHub",
+      "Network",
+      "Trash",
+    ]) {
+      await expect(icons).toContainText(label);
+    }
 
-    await run("bench astrarag");
-    await expect(dialog).toContainText("0.775");
+    const firstIconSvg = (await icons
+      .locator("svg.lucide")
+      .first()
+      .boundingBox())!;
+    expect(Math.round(firstIconSvg.width)).toBe(32);
+    expect(Math.round(firstIconSvg.height)).toBe(32);
 
-    await run("bench marketstream");
-    await expect(dialog).toContainText("11,569 events/s");
+    const cvHref = await icons
+      .getByRole("link", { name: "resume.pdf" })
+      .getAttribute("href");
+    expect(cvHref).toMatch(/my_cv\.pdf$/);
+    const pdfRes = await request.get(cvHref!);
+    expect(pdfRes.status()).toBe(200);
+    expect(pdfRes.headers()["content-type"]).toContain("pdf");
 
-    await run("architecture marketstream");
-    await expect(dialog).toContainText("Kafka");
-    await expect(dialog).toContainText("DuckDB");
-
-    await run("stack");
-    await expect(dialog).toContainText("Engineering stack:");
-    await expect(dialog).toContainText("PyTorch");
-    await expect(dialog).toContainText("ROS 2");
-
-    await run("articles");
-    await expect(dialog).toContainText("What are Energy-Based Models (EBMs)?");
-
-    await run("universe");
-    await expect(dialog.locator("canvas.term-universe")).toBeVisible();
-
-    await run("clear");
-    await expect(dialog.locator(".output .term-row")).toHaveCount(0);
-
-    await run("exit");
-    await expect(dialog).toBeHidden();
+    await expect(icons.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/cemalgurselkar",
+    );
 
     guards.assertClean();
   });
 });
 
-test.describe("responsive layout & accessibility controls", () => {
-  for (const width of [1440, 390, 320]) {
-    test(`no horizontal overflow at ${width}px across primary pages`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 844 });
-      for (const route of ["/", "/projects", "/blog", "/about"]) {
-        await page.goto(route);
-        expect(
-          await page.evaluate(overflowX),
-          `${route} overflow @ ${width}px`,
-        ).toBeLessThanOrEqual(0);
-      }
-    });
-  }
+test.describe("desktop icons & hybrid terminal interaction", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("Reduce motion toggle remains functional on the production build", async ({
+  test("desktop icons trigger terminal commands cleanly", async ({ page }) => {
+    const guards = attachRuntimeGuards(page);
+    await page.goto("/");
+    const icons = page.getByTestId("desktop-icons");
+
+    // projects/ icon -> ls projects/
+    await icons.getByRole("button", { name: "projects/" }).click();
+    const active = page.getByTestId("active-output");
+    await expect(active).toContainText("ls projects/");
+    await expect(active).toContainText("MarketStream");
+    await expect(active).toContainText("19.97ms p50");
+
+    // Network icon -> contact details
+    await icons.getByRole("button", { name: "Network" }).click();
+    await expect(active).toContainText("cat contact.txt");
+    await expect(active).toContainText("cemalgurselkar@gmail.com");
+    await expect(active).toContainText("LinkedIn");
+
+    // Trash icon -> clear
+    await icons.getByRole("button", { name: "Trash" }).click();
+    await expect(page.getByTestId("active-output")).toHaveCount(0);
+
+    // Home icon -> resets terminal cleanly
+    await icons.getByRole("button", { name: "projects/" }).click();
+    await expect(page.getByTestId("active-output")).toBeVisible();
+    await icons.getByRole("button", { name: "Home" }).click();
+    await expect(page.getByTestId("active-output")).toHaveCount(0);
+
+    guards.assertClean();
+  });
+
+  test("clicking directory items replaces active output without unpinning startup blocks", async ({
     page,
   }) => {
     await page.goto("/");
-    const toggle = page.getByRole("button", { name: "Reduce motion" });
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    const lsBlock = page.getByTestId("startup-ls");
+
+    await lsBlock.getByRole("button", { name: /projects\// }).click();
+    const active = page.getByTestId("active-output");
+    expect(await active.locator("a[href^='https://github.com/']").count()).toBe(
+      6,
+    );
+
+    await lsBlock.getByRole("button", { name: /experience\// }).click();
+    await expect(active).toContainText("Technology House");
+    await expect(active).toContainText("FlyRank AI");
+    await expect(active).not.toContainText("Qwen2.5-Coder-PEFT");
+
+    await lsBlock.getByRole("button", { name: /articles\// }).click();
+    await expect(active).toContainText(
+      "Neural Computers (From Von Neumann Architectures to Unified Latent States)",
+    );
+    await expect(active).toContainText("What are Energy-Based Models (EBMs)?");
+
+    await lsBlock.getByRole("button", { name: /contact\.txt/ }).click();
+    await expect(active).toContainText("cat contact.txt");
+    await expect(active).toContainText("cemalgurselkar@gmail.com");
+    await expect(active).toContainText("GitHub");
   });
+
+  test("keyboard commands, Tab autocomplete, history, XSS safety, and clear work", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const input = page.getByRole("textbox", { name: "Terminal command input" });
+
+    await input.fill("ls p");
+    await input.press("Tab");
+    await expect(input).toHaveValue("ls projects/");
+    await input.press("Enter");
+    await expect(page.getByTestId("active-output")).toContainText("astraRag");
+
+    await input.fill("<b id=xss-probe>hack</b>");
+    await input.press("Enter");
+    await expect(page.locator("#xss-probe")).toHaveCount(0);
+    await expect(page.getByTestId("active-output")).toContainText(
+      "komut bulunamadı",
+    );
+
+    await input.press("ArrowUp");
+    await expect(input).toHaveValue("<b id=xss-probe>hack</b>");
+    await input.press("ArrowUp");
+    await expect(input).toHaveValue("ls projects/");
+
+    await input.fill("clear");
+    await input.press("Enter");
+    await expect(page.getByTestId("active-output")).toHaveCount(0);
+  });
+});
+
+test.describe("bilingual TR / EN switcher", () => {
+  test("switches language via top panel and CLI command, and persists across reload", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expect(page.getByTestId("terminal-statusbar")).toContainText(
+      "[ Tıklanabilir Linkler Aktif ]",
+    );
+
+    await page.getByRole("button", { name: "en", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByTestId("terminal-statusbar")).toContainText(
+      "[ Clickable Links Active ]",
+    );
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    const input = page.getByRole("textbox", { name: "Terminal command input" });
+    await input.fill("lang tr");
+    await input.press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+  });
+});
+
+test.describe("centered desktop layout, clean typography & responsive mobile", () => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`renders full-screen desktop with centered <=1050px terminal and non-overlapping icons @ ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+
+      expect(await page.evaluate(overflowX)).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(overflowY)).toBeLessThanOrEqual(0);
+
+      const termBox = (await page
+        .getByTestId("terminal-window")
+        .boundingBox())!;
+      const iconsBox = (await page.getByTestId("desktop-icons").boundingBox())!;
+
+      // Centered horizontally & <= 1050px max-width
+      expect(termBox.width).toBeLessThanOrEqual(1050.5);
+      const centerDelta = Math.abs(
+        termBox.x + termBox.width / 2 - viewport.width / 2,
+      );
+      expect(centerDelta).toBeLessThanOrEqual(2);
+
+      // Left desktop icons never collide with the terminal window
+      expect(iconsBox.x + iconsBox.width).toBeLessThan(termBox.x);
+
+      // Zero external raster images; SVG network backdrop & Lucide icons present
+      await expect(page.locator("img")).toHaveCount(0);
+      await expect(
+        page.getByTestId("network-background").locator("svg"),
+      ).toBeVisible();
+      expect(
+        await page.getByTestId("desktop-icons").locator("svg.lucide").count(),
+      ).toBe(6);
+
+      // Glass terminal styling (backdrop-filter blur, translucent dark bg) & JetBrains Mono
+      const termStyle = await page
+        .getByTestId("terminal-window")
+        .evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            backdropFilter: s.backdropFilter,
+            borderRadius: parseFloat(s.borderRadius),
+          };
+        });
+      expect(termStyle.backdropFilter).toMatch(/blur/);
+      expect(termStyle.borderRadius).toBeGreaterThanOrEqual(10);
+
+      const mainStyle = await page.locator("main#main").evaluate((el) => {
+        const s = getComputedStyle(el);
+        return {
+          fontFamily: s.fontFamily,
+          fontSize: parseFloat(s.fontSize),
+          textShadow: s.textShadow,
+        };
+      });
+      expect(mainStyle.fontFamily).toMatch(/JetBrains Mono/);
+      expect(mainStyle.fontFamily).not.toMatch(/Press Start 2P/);
+      expect(mainStyle.fontSize).toBeGreaterThanOrEqual(14);
+      expect(mainStyle.textShadow).toBe("none");
+
+      // Opening projects keeps outer desktop locked to 100vw x 100vh
+      await page
+        .getByTestId("desktop-icons")
+        .getByRole("button", { name: "projects/" })
+        .click();
+      await expect(page.getByTestId("active-output")).toBeVisible();
+      expect(await page.evaluate(overflowX)).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(overflowY)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const viewport of [
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`has zero horizontal overflow on mobile/tablet @ ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      expect(await page.evaluate(overflowX)).toBeLessThanOrEqual(0);
+
+      await page
+        .getByTestId("desktop-icons")
+        .getByRole("button", { name: "projects/" })
+        .click();
+      await expect(page.getByTestId("active-output")).toBeVisible();
+      expect(await page.evaluate(overflowX)).toBeLessThanOrEqual(0);
+    });
+  }
 });
